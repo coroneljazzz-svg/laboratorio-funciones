@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio de Funciones — Muestra Anual</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Inter', sans-serif;
+      box-sizing: border-box;
+    }
+
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 4px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].lab-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 4px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+      cursor: pointer;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 520px;
+      margin: 0 auto;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 1rem;
+      touch-action: none;
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col selection:bg-indigo-200 selection:text-indigo-950">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 text-white font-extrabold text-lg flex items-center justify-center shadow-md">
+          f(x)
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+            Laboratorio de Funciones
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">
+            Muestra Anual • Recorrido interactivo del equipo
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          id="btn-reset-showcase"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2 cursor-pointer"
+          title="Reiniciar todo para el próximo visitante"
+        >
+          <span>🔄</span>
+          <span>Modo Muestra / Reiniciar</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-slate-100/90 border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
+          <span id="progress-label">Estación 1 de 5</span>
+          <span id="score-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">
+            Puntos: 0
+          </span>
+        </div>
+
+        <div class="grid grid-cols-5 gap-1.5 sm:gap-2.5" id="station-tabs"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
+    <div id="app-content" class="animate-pop"></div>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-3.5 px-4 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+      <span class="font-semibold text-slate-700">Equipo:</span>
+      <span>Luisana (Funciones)</span>
+      <span>•</span>
+      <span>Jazmín C (Ejes Cartesianos)</span>
+      <span>•</span>
+      <span>Jazmín V (Ecuación de la Recta)</span>
+      <span>•</span>
+      <span>Rebeca (Función Lineal)</span>
+      <span>•</span>
+      <span>Vicky (Función Cuadrática)</span>
+    </div>
+  </footer>
+
+  <script>
+    const STATIONS = [
+      {
+        id: 0,
+        member: "Luisana",
+        topic: "¿Qué es una función?",
+        shortLabel: "1. ¿Que es una Funcion",
+        color: "indigo",
+        badgeBg: "bg-indigo-100 text-indigo-800 border-indigo-200",
+        accentBtn: "bg-indigo-600 hover:bg-indigo-700 text-white",
+        tagline: "Variables independiente (x), dependiente (y) y relación única"
+      },
+      {
+        id: 1,
+        member: "Jazmín C",
+        topic: "Sistema de ejes cartesianos",
+        shortLabel: "2. Ejes cartesiano",
+        color: "emerald",
+        badgeBg: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        accentBtn: "bg-emerald-600 hover:bg-emerald-700 text-white",
+        tagline: "Ejes x e y, pares ordenados (x, y) y los cuatro cuadrantes"
+      },
+      {
+        id: 2,
+        member: "Jazmín V",
+        topic: "Ecuación de la recta",
+        shortLabel: "3. Ecuaciones de la recta",
+        color: "violet",
+        badgeBg: "bg-violet-100 text-violet-800 border-violet-200",
+        accentBtn: "bg-violet-600 hover:bg-violet-700 text-white",
+        tagline: "Estructura y = mx + b: pendiente (m) y ordenada al origen (b)"
+      },
+      {
+        id: 3,
+        member: "Rebeca",
+        topic: "Función lineal",
+        shortLabel: "4. Funcion lineal",
+        color: "sky",
+        badgeBg: "bg-sky-100 text-sky-800 border-sky-200",
+        accentBtn: "bg-sky-600 hover:bg-sky-700 text-white",
+        tagline: "Gráfico de rectas, inclinación y crecimiento / decrecimiento"
+      },
+      {
+        id: 4,
+        member: "Vicky",
+        topic: "Función cuadrática",
+        shortLabel: "5. Funcion cuadratica",
+        color: "rose",
+        badgeBg: "bg-rose-100 text-rose-800 border-rose-200",
+        accentBtn: "bg-rose-600 hover:bg-rose-700 text-white",
+        tagline: "ax² + bx + c: parábola, vértice, raíces y concavidad"
+      }
+    ];
+
+    const LUISANA_SCENARIOS = [
+      {
+        id: "tiktok",
+        title: "Celular y redes sociales",
+        icon: "📱",
+        prompt: "Si pasás minutos mirando videos en el celu y se descarga la batería:",
+        varA: "Minutos mirando videos",
+        varB: "Porcentaje de batería restante",
+        independent: "Minutos mirando videos",
+        dependent: "Porcentaje de batería restante",
+        uniqueRuleText: "A cada cantidad de minutos le corresponde UN único nivel de batería en ese instante.",
+        nonFunctionExample: "Si un mismo minuto te marcara 80% y 20% de batería a la vez, ¡no sería función!"
+      },
+      {
+        id: "empanadas",
+        title: "Pedido de empanadas",
+        icon: "🥟",
+        prompt: "Cada empanada cuesta $1.200 y el envío es gratis:",
+        varA: "Cantidad de empanadas",
+        varB: "Precio total a pagar",
+        independent: "Cantidad de empanadas",
+        dependent: "Precio total a pagar",
+        uniqueRuleText: "Si pedís 3 empanadas, el total es siempre uno solo ($3.600).",
+        nonFunctionExample: "Si 3 empanadas tuvieran dos precios distintos al mismo tiempo sin cambiar nada, fallaría la regla de unicidad."
+      },
+      {
+        id: "entrenamiento",
+        title: "Correr en la plaza",
+        icon: "🏃‍♀️",
+        prompt: "Salís a trotar a ritmo constante por el parque:",
+        varA: "Tiempo corriendo (minutos)",
+        varB: "Distancia recorrida (metros)",
+        independent: "Tiempo corriendo (minutos)",
+        dependent: "Distancia recorrida (metros)",
+        uniqueRuleText: "El tiempo avanza por su cuenta (x) y la distancia que lográs recorrer depende de cuánto corriste (y).",
+        nonFunctionExample: "En un instante dado, estás en un único lugar de la pista, no en dos posiciones distintas a la vez."
+      }
+    ];
+
+    const JAZMIN_C_CHALLENGES = [
+      { x: 3, y: 2, quadrant: "Cuadrante I (+, +)", hint: "Derecha (3) y arriba (2)." },
+      { x: -4, y: 3, quadrant: "Cuadrante II (-, +)", hint: "Izquierda (-4) y arriba (3)." },
+      { x: -2, y: -4, quadrant: "Cuadrante III (-, -)", hint: "Izquierda (-2) y abajo (-4)." },
+      { x: 4, y: -3, quadrant: "Cuadrante IV (+, -)", hint: "Derecha (4) y abajo (-3)." }
+    ];
+
+    const JAZMIN_V_CHALLENGES = [
+      { m: 2, b: 1, label: "Armá la recta y = 2x + 1", tip: "Empezá en b = 1 sobre el eje y, y subí 2 por cada 1 a la derecha (m = 2)." },
+      { m: -1, b: 3, label: "Armá la recta y = -1x + 3", tip: "Cortá el eje y en 3 (b = 3) y bajá 1 por cada paso a la derecha (m = -1)." },
+      { m: 1, b: -2, label: "Armá la recta y = 1x - 2", tip: "Empezá en -2 sobre el eje y (b = -2) y subí 1 por cada paso (m = 1)." }
+    ];
+
+    const REBECA_CHALLENGES = [
+      {
+        mode: "creciente",
+        title: "Desafío 1: Recta CRECIENTE",
+        instruction: "Ajustá la pendiente (m) para que la recta SUBA de izquierda a derecha (m > 0).",
+        check: (m) => m > 0,
+        successMsg: "¡Genial! Cuando m > 0, al aumentar x también aumenta y: la función CRECE."
+      },
+      {
+        mode: "decreciente",
+        title: "Desafío 2: Recta DECRECIENTE",
+        instruction: "Ahora hacé que la recta BAJE de izquierda a derecha (m < 0).",
+        check: (m) => m < 0,
+        successMsg: "¡Excelente! Cuando m < 0, a medida que x crece, y disminuye: la función DECRECE."
+      },
+      {
+        mode: "constante",
+        title: "Desafío 3: Recta CONSTANTE (horizontal)",
+        instruction: "Dejá la pendiente en 0 (m = 0) y ubicá la ordenada al origen (b) en 2.",
+        check: (m, b) => m === 0 && b === 2,
+        successMsg: "¡Muy bien! Con m = 0 la recta es horizontal (no sube ni baja) y corta al eje y en 2."
+      }
+    ];
+
+    const VICKY_CHALLENGES = [
+      {
+        id: "concavidad-abajo",
+        title: "Reto 1: ¡Tiro de arco hacia abajo!",
+        instruction: "Hacé que la parábola abra hacia ABAJO (como un arco o salto que sube y baja) eligiendo a < 0.",
+        check: (a) => a < 0,
+        successMsg: "¡Boom! Con a < 0 la parábola es cóncava hacia abajo: tiene un PUNTO MÁXIMO (vértice)."
+      },
+      {
+        id: "raices-simetricas",
+        title: "Reto 2: Raíces en x = -2 y x = 2",
+        instruction: "Ajustá a y c para que la parábola corte al eje x en -2 y en 2 (pista: probá a = 1, b = 0 y c = -4).",
+        check: (a, b, c) => {
+          const fMinus2 = a * 4 + b * (-2) + c;
+          const fPlus2 = a * 4 + b * 2 + c;
+          return Math.abs(fMinus2) < 0.01 && Math.abs(fPlus2) < 0.01 && Math.abs(a) >= 0.5;
+        },
+        successMsg: "¡Exacto! En x = -2 y x = 2 la función vale 0: esas son las RAÍCES de la cuadrática."
+      },
+      {
+        id: "vertice-arriba",
+        title: "Reto 3: Vértice en el punto (0, 3)",
+        instruction: "Ubicá el vértice de la parábola exactamente en (0, 3) con concavidad hacia abajo (probá a = -1, b = 0, c = 3).",
+        check: (a, b, c) => {
+          if (Math.abs(a) < 0.25) return false;
+          const xv = -b / (2 * a);
+          const yv = a * xv * xv + b * xv + c;
+          return Math.abs(xv - 0) < 0.05 && Math.abs(yv - 3) < 0.05;
+        },
+        successMsg: "¡Impecable! El vértice está en (0, 3): es el punto más alto de esta parábola."
+      }
+    ];
+
+    let state = {};
+
+    function resetAllForShowcase() {
+      state = {
+        currentStation: 0,
+        completedStations: [false, false, false, false, false],
+        score: 0,
+        showCompletionScreen: false,
+
+        luisanaScenarioIdx: 0,
+        luisanaSelectedIndep: null,
+        luisanaSelectedDep: null,
+        luisanaUniqueAnswered: null,
+        luisanaFeedback: {
+          type: "info",
+          text: "¡Bienvenidos al stand! Elegí cuál variable va primero (independiente, x) y cuál depende de ella (dependiente, y)."
+        },
+
+        jazminCChallengeIdx: 0,
+        jazminCPlacedPoint: null,
+        jazminCSelectedQuad: "",
+        jazminCFeedback: {
+          type: "info",
+          text: "Tocá o hacé clic sobre un cruce de la cuadrícula para ubicar el par ordenado pedido."
+        },
+
+        jazminVChallengeIdx: 0,
+        jazminVM: 1,
+        jazminVB: 0,
+        jazminVFeedback: {
+          type: "info",
+          text: "Mové los controles de m (pendiente) y b (ordenada al origen) y observá cómo cambia la recta."
+        },
+
+        rebecaChallengeIdx: 0,
+        rebecaM: 1,
+        rebecaB: 0,
+        rebecaFeedback: {
+          type: "info",
+          text: "Observá cómo se comporta la recta de izquierda a derecha según el signo de la pendiente (m)."
+        },
+
+        vickyChallengeIdx: 0,
+        vickyA: 1,
+        vickyB: 0,
+        vickyC: 0,
+        vickyFeedback: {
+          type: "info",
+          text: "Explorá la parábola en vivo: mirá dónde está el vértice, dónde corta al eje x (raíces) y hacia dónde abre."
+        }
+      };
+      render();
+    }
+
+    const RANGE = 5;
+
+    function getCanvasMetrics(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.max(260, Math.min(rect.width || 440, 520));
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(size * dpr);
+      canvas.height = Math.round(size * dpr);
+      const pad = Math.round(size * 0.09);
+      const plotSize = size - pad * 2;
+      const step = plotSize / (RANGE * 2);
+      const originX = pad + plotSize / 2;
+      const originY = pad + plotSize / 2;
+      return { size, dpr, pad, plotSize, step, originX, originY };
+    }
+
+    function mathToCanvas(x, y, m) {
+      return {
+        cx: m.originX + x * m.step,
+        cy: m.originY - y * m.step
+      };
+    }
+
+    function canvasToMath(clientX, clientY, canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const size = rect.width || 400;
+      const scale = size / (canvas.width / (window.devicePixelRatio || 1));
+      const relX = (clientX - rect.left) / scale;
+      const relY = (clientY - rect.top) / scale;
+      const pad = Math.round(size * 0.09);
+      const plotSize = size - pad * 2;
+      const step = plotSize / (RANGE * 2);
+      const originX = pad + plotSize / 2;
+      const originY = pad + plotSize / 2;
+
+      const rawX = (relX - originX) / step;
+      const rawY = (originY - relY) / step;
+      const snappedX = Math.max(-RANGE, Math.min(RANGE, Math.round(rawX)));
+      const snappedY = Math.max(-RANGE, Math.min(RANGE, Math.round(rawY)));
+      return { x: snappedX, y: snappedY };
+    }
+
+    function drawCartesianBase(ctx, m, options = {}) {
+      const {
+        highlightQuadrants = false,
+        placedPoint = null
+      } = options;
+
+      ctx.save();
+      ctx.scale(m.dpr, m.dpr);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, m.size, m.size);
+
+      if (highlightQuadrants) {
+        const half = m.plotSize / 2;
+        ctx.fillStyle = "rgba(59, 130, 246, 0.11)";
+        ctx.fillRect(m.originX, m.originY - half, half, half);
+
+        ctx.fillStyle = "rgba(16, 185, 129, 0.11)";
+        ctx.fillRect(m.originX - half, m.originY - half, half, half);
+
+        ctx.fillStyle = "rgba(245, 158, 11, 0.12)";
+        ctx.fillRect(m.originX - half, m.originY, half, half);
+
+        ctx.fillStyle = "rgba(236, 72, 153, 0.11)";
+        ctx.fillRect(m.originX, m.originY, half, half);
+
+        ctx.font = "700 12px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(29, 78, 216, 0.65)";
+        ctx.fillText("CUADRANTE I", m.originX + half * 0.55, m.originY - half * 0.78);
+
+        ctx.fillStyle = "rgba(4, 120, 87, 0.65)";
+        ctx.fillText("CUADRANTE II", m.originX - half * 0.55, m.originY - half * 0.78);
+
+        ctx.fillStyle = "rgba(180, 83, 9, 0.65)";
+        ctx.fillText("CUADRANTE III", m.originX - half * 0.55, m.originY + half * 0.85);
+
+        ctx.fillStyle = "rgba(190, 24, 93, 0.65)";
+        ctx.fillText("CUADRANTE IV", m.originX + half * 0.55, m.originY + half * 0.85);
+      }
+
+      for (let i = -RANGE; i <= RANGE; i++) {
+        const posX = m.originX + i * m.step;
+        const posY = m.originY - i * m.step;
+
+        ctx.beginPath();
+        ctx.strokeStyle = i === 0 ? "#0f172a" : "#e2e8f0";
+        ctx.lineWidth = i === 0 ? 2.2 : 1;
+        ctx.moveTo(posX, m.pad);
+        ctx.lineTo(posX, m.size - m.pad);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.strokeStyle = i === 0 ? "#0f172a" : "#e2e8f0";
+        ctx.lineWidth = i === 0 ? 2.2 : 1;
+        ctx.moveTo(m.pad, posY);
+        ctx.lineTo(m.size - m.pad, posY);
+        ctx.stroke();
+
+        if (i !== 0) {
+          ctx.font = "600 11px Inter, sans-serif";
+          ctx.fillStyle = "#64748b";
+          ctx.textAlign = "center";
+          ctx.fillText(String(i), posX, m.originY + 14);
+
+          ctx.textAlign = "right";
+          ctx.fillText(String(i), m.originX - 7, posY + 4);
+        }
+      }
+
+      ctx.font = "800 13px Inter, sans-serif";
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "left";
+      ctx.fillText("x", m.size - m.pad + 6, m.originY + 4);
+      ctx.textAlign = "center";
+      ctx.fillText("y", m.originX, m.pad - 8);
+
+      if (placedPoint) {
+        const pt = mathToCanvas(placedPoint.x, placedPoint.y, m);
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pt.cx, m.originY);
+        ctx.lineTo(pt.cx, pt.cy);
+        ctx.lineTo(m.originX, pt.cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#059669";
+        ctx.beginPath();
+        ctx.arc(pt.cx, pt.cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        ctx.font = "700 12px Inter, sans-serif";
+        ctx.fillStyle = "#065f46";
+        ctx.textAlign = "left";
+        ctx.fillText(`(${placedPoint.x}, ${placedPoint.y})`, pt.cx + 10, pt.cy - 8);
+      }
+
+      ctx.restore();
+    }
+
+    function drawLineOnCanvas(ctx, m, fn, strokeColor = "#7c3aed") {
+      ctx.save();
+      ctx.scale(m.dpr, m.dpr);
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      let started = false;
+      for (let x = -RANGE - 0.5; x <= RANGE + 0.5; x += 0.1) {
+        const y = fn(x);
+        if (!Number.isFinite(y)) continue;
+        const { cx, cy } = mathToCanvas(x, y, m);
+        if (!started) {
+          ctx.moveTo(cx, cy);
+          started = true;
+        } else {
+          ctx.lineTo(cx, cy);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawParabolaOnCanvas(ctx, m, a, b, c) {
+      drawLineOnCanvas(ctx, m, (x) => a * x * x + b * x + c, "#e11d48");
+
+      if (Math.abs(a) > 0.01) {
+        const xv = -b / (2 * a);
+        const yv = a * xv * xv + b * xv + c;
+        if (Math.abs(xv) <= RANGE + 1 && Math.abs(yv) <= RANGE + 1) {
+          const vp = mathToCanvas(xv, yv, m);
+          ctx.save();
+          ctx.scale(m.dpr, m.dpr);
+          ctx.fillStyle = "#be123c";
+          ctx.beginPath();
+          ctx.arc(vp.cx, vp.cy, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+          ctx.font = "700 11px Inter, sans-serif";
+          ctx.fillStyle = "#881337";
+          ctx.fillText(`V(${xv.toFixed(1)}, ${yv.toFixed(1)})`, vp.cx + 9, vp.cy - 8);
+          ctx.restore();
+        }
+      }
+    }
+
+    function formatLinearEquation(m, b) {
+      const mStr = m === 1 ? "x" : m === -1 ? "-x" : `${m}x`;
+      if (b === 0) return `y = ${mStr}`;
+      return b > 0 ? `y = ${mStr} + ${b}` : `y = ${mStr} - ${Math.abs(b)}`;
+    }
+
+    function formatQuadraticEquation(a, b, c) {
+      const parts = [];
+      const aStr = a === 1 ? "x²" : a === -1 ? "-x²" : `${a}x²`;
+      parts.push(aStr);
+      if (b !== 0) {
+        const absB = Math.abs(b);
+        const bTerm = absB === 1 ? "x" : `${absB}x`;
+        parts.push(`${b > 0 ? "+" : "-"} ${bTerm}`);
+      }
+      if (c !== 0) {
+        parts.push(`${c > 0 ? "+" : "-"} ${Math.abs(c)}`);
+      }
+      return `f(x) = ${parts.join(" ")}`;
+    }
+
+    function renderFeedbackBox(fb) {
+      if (!fb) return "";
+      const styles = {
+        info: "bg-slate-100 border-slate-300 text-slate-800",
+        success: "bg-emerald-50 border-emerald-300 text-emerald-900",
+        error: "bg-rose-50 border-rose-300 text-rose-900"
+      };
+      return `
+        <div class="mt-4 p-3.5 rounded-xl border text-sm font-medium ${styles[fb.type] || styles.info}">
+          ${fb.text}
+        </div>
+      `;
+    }
+
+    function markStationCompleted(stationId, points = 20) {
+      if (!state.completedStations[stationId]) {
+        state.completedStations[stationId] = true;
+        state.score += points;
+      }
+    }
+
+    function renderLuisana() {
+      const sc = LUISANA_SCENARIOS[state.luisanaScenarioIdx];
+      return `
+        <div class="grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <span class="px-3 py-1 rounded-full text-xs font-bold border ${STATIONS[0].badgeBg}">
+                Estación 1 
+              </span>
+              <div class="flex gap-1.5">
+                ${LUISANA_SCENARIOS.map((item, idx) => `
+                  <button
+                    type="button"
+                    data-luisana-sc="${idx}"
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition ${
+                      idx === state.luisanaScenarioIdx
+                        ? "bg-indigo-600 text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }"
+                  >${item.icon} ${item.title}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">¿Qué es una función?</h2>
+            <p class="text-sm text-slate-600 mb-5">${sc.prompt}</p>
+
+            <div class="space-y-4">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  1. Variable independiente (x — la que elegís o avanza):
+                </p>
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                  ${[sc.varA, sc.varB].map((v) => `
+                    <button
+                      type="button"
+                      data-indep="${v}"
+                      class="p-3 rounded-xl border text-left text-sm font-semibold cursor-pointer transition ${
+                        state.luisanaSelectedIndep === v
+                          ? "bg-indigo-600 text-white border-indigo-600"
+                          : "bg-slate-50 hover:bg-indigo-50 border-slate-200 text-slate-800"
+                      }"
+                    >${v}</button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  2. Variable dependiente (y — el resultado que depende de x):
+                </p>
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                  ${[sc.varA, sc.varB].map((v) => `
+                    <button
+                      type="button"
+                      data-dep="${v}"
+                      class="p-3 rounded-xl border text-left text-sm font-semibold cursor-pointer transition ${
+                        state.luisanaSelectedDep === v
+                          ? "bg-purple-600 text-white border-purple-600"
+                          : "bg-slate-50 hover:bg-purple-50 border-slate-200 text-slate-800"
+                      }"
+                    >${v}</button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div class="pt-1">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  3. Regla de función: ¿a cada valor de x le corresponde UN solo valor de y?
+                </p>
+                <div class="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    data-unique="yes"
+                    class="px-4 py-2.5 rounded-xl border text-sm font-bold cursor-pointer transition ${
+                      state.luisanaUniqueAnswered === true
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "bg-white hover:bg-emerald-50 border-slate-200"
+                    }"
+                  >Sí, siempre uno único</button>
+                  <button
+                    type="button"
+                    data-unique="no"
+                    class="px-4 py-2.5 rounded-xl border text-sm font-bold cursor-pointer transition ${
+                      state.luisanaUniqueAnswered === false
+                        ? "bg-rose-600 text-white border-rose-600"
+                        : "bg-white hover:bg-rose-50 border-slate-200"
+                    }"
+                  >No, puede dar dos distintos a la vez</button>
+                </div>
+              </div>
+
+              <button
+                id="btn-check-luisana"
+                type="button"
+                class="w-full sm:w-auto px-5 py-3 rounded-xl font-bold text-sm cursor-pointer transition ${STATIONS[0].accentBtn}"
+              >
+                Comprobar relación
+              </button>
+            </div>
+
+            ${renderFeedbackBox(state.luisanaFeedback)}
+          </div>
+
+          <div class="lg:col-span-5 bg-indigo-50/70 rounded-2xl border border-indigo-200/80 p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-indigo-950 mb-2">Idea clave para recordar</h3>
+              <p class="text-sm text-indigo-900/90 mb-4">${sc.uniqueRuleText}</p>
+              <div class="p-3.5 rounded-xl bg-white/90 border border-indigo-200 text-xs text-slate-700">
+                <span class="font-bold text-indigo-700">Contraejemplo: </span>${sc.nonFunctionExample}
+              </div>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+              <button
+                type="button"
+                data-next-station="1"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer"
+              >
+                Ir a la siguiente estacion →
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderJazminC() {
+      const ch = JAZMIN_C_CHALLENGES[state.jazminCChallengeIdx];
+      return `
+        <div class="grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full text-xs font-bold border ${STATIONS[1].badgeBg}">
+                Estación 2 
+              </span>
+              <span class="text-xs font-bold text-slate-500">
+                Desafío ${state.jazminCChallengeIdx + 1} de ${JAZMIN_C_CHALLENGES.length}
+              </span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">Sistema de ejes cartesianos</h2>
+            <p class="text-sm text-slate-600 mb-4">
+              Ubicá el punto <strong class="text-emerald-700">(${ch.x}, ${ch.y})</strong> en el plano y elegí en qué cuadrante está.
+            </p>
+
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 mb-4">
+              <strong>Pista:</strong> ${ch.hint}
+            </div>
+
+            <div class="mb-4">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Cuadrante del punto (${ch.x}, ${ch.y})
+              </label>
+              <select
+                id="jazminc-quad-select"
+                class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold"
+              >
+                <option value="">Seleccioná un cuadrante...</option>
+                <option value="Cuadrante I (+, +)" ${state.jazminCSelectedQuad === "Cuadrante I (+, +)" ? "selected" : ""}>Cuadrante I (+, +)</option>
+                <option value="Cuadrante II (-, +)" ${state.jazminCSelectedQuad === "Cuadrante II (-, +)" ? "selected" : ""}>Cuadrante II (-, +)</option>
+                <option value="Cuadrante III (-, -)" ${state.jazminCSelectedQuad === "Cuadrante III (-, -)" ? "selected" : ""}>Cuadrante III (-, -)</option>
+                <option value="Cuadrante IV (+, -)" ${state.jazminCSelectedQuad === "Cuadrante IV (+, -)" ? "selected" : ""}>Cuadrante IV (+, -)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button
+                id="btn-check-jazminc"
+                type="button"
+                class="px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${STATIONS[1].accentBtn}"
+              >
+                Verificar punto
+              </button>
+              <button
+                id="btn-next-jazminc"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold cursor-pointer"
+              >
+                Siguiente punto
+              </button>
+            </div>
+
+            ${renderFeedbackBox(state.jazminCFeedback)}
+
+            <div class="mt-6 flex justify-end">
+              <button
+                type="button"
+                data-next-station="2"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer"
+              >
+                Ir a la siguiente estacion →
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="canvas-container">
+              <canvas id="canvas-jazminc"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderJazminV() {
+      const ch = JAZMIN_V_CHALLENGES[state.jazminVChallengeIdx];
+      return `
+        <div class="grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full text-xs font-bold border ${STATIONS[2].badgeBg}">
+                Estación 3
+              </span>
+              <span class="text-xs font-bold text-violet-700 bg-violet-50 px-2.5 py-1 rounded-lg">
+                ${formatLinearEquation(state.jazminVM, state.jazminVB)}
+              </span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">Ecuación de la recta</h2>
+            <p class="text-sm font-bold text-violet-900 mb-1">${ch.label}</p>
+            <p class="text-xs text-slate-600 mb-5">${ch.tip}</p>
+
+            <div class="space-y-4 mb-5">
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Pendiente (m)</span>
+                  <span>${state.jazminVM}</span>
+                </div>
+                <input id="slider-jazminv-m" type="range" min="-4" max="4" step="1" value="${state.jazminVM}" class="lab-slider" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Ordenada al origen (b)</span>
+                  <span>${state.jazminVB}</span>
+                </div>
+                <input id="slider-jazminv-b" type="range" min="-4" max="4" step="1" value="${state.jazminVB}" class="lab-slider" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button
+                id="btn-check-jazminv"
+                type="button"
+                class="px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${STATIONS[2].accentBtn}"
+              >
+                Comprobar recta
+              </button>
+              <button
+                id="btn-next-jazminv"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold cursor-pointer"
+              >
+                Siguiente recta
+              </button>
+            </div>
+
+            ${renderFeedbackBox(state.jazminVFeedback)}
+
+            <div class="mt-6 flex justify-end">
+              <button
+                type="button"
+                data-next-station="3"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer"
+              >
+                Ir a la siguiente estacion →
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="canvas-container">
+              <canvas id="canvas-jazminv"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRebeca() {
+      const ch = REBECA_CHALLENGES[state.rebecaChallengeIdx];
+      return `
+        <div class="grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full text-xs font-bold border ${STATIONS[3].badgeBg}">
+                Estación 4 
+              </span>
+              <span class="text-xs font-bold text-sky-800 bg-sky-50 px-2.5 py-1 rounded-lg">
+                ${formatLinearEquation(state.rebecaM, state.rebecaB)}
+              </span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">Función lineal</h2>
+            <p class="text-sm font-bold text-sky-950 mb-1">${ch.title}</p>
+            <p class="text-xs text-slate-600 mb-5">${ch.instruction}</p>
+
+            <div class="space-y-4 mb-5">
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Pendiente (m)</span>
+                  <span>${state.rebecaM}</span>
+                </div>
+                <input id="slider-rebeca-m" type="range" min="-3" max="3" step="1" value="${state.rebecaM}" class="lab-slider" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Ordenada al origen (b)</span>
+                  <span>${state.rebecaB}</span>
+                </div>
+                <input id="slider-rebeca-b" type="range" min="-4" max="4" step="1" value="${state.rebecaB}" class="lab-slider" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button
+                id="btn-check-rebeca"
+                type="button"
+                class="px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${STATIONS[3].accentBtn}"
+              >
+                Comprobar comportamiento
+              </button>
+              <button
+                id="btn-next-rebeca"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold cursor-pointer"
+              >
+                Siguiente desafío
+              </button>
+            </div>
+
+            ${renderFeedbackBox(state.rebecaFeedback)}
+
+            <div class="mt-6 flex justify-end">
+              <button
+                type="button"
+                data-next-station="4"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer"
+              >
+                Ir a la siguiente estacion →
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="canvas-container">
+              <canvas id="canvas-rebeca"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVicky() {
+      const ch = VICKY_CHALLENGES[state.vickyChallengeIdx];
+      return `
+        <div class="grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full text-xs font-bold border ${STATIONS[4].badgeBg}">
+                Estación 5 
+              </span>
+              <span class="text-xs font-bold text-rose-800 bg-rose-50 px-2.5 py-1 rounded-lg">
+                ${formatQuadraticEquation(state.vickyA, state.vickyB, state.vickyC)}
+              </span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">Función cuadrática</h2>
+            <p class="text-sm font-bold text-rose-950 mb-1">${ch.title}</p>
+            <p class="text-xs text-slate-600 mb-5">${ch.instruction}</p>
+
+            <div class="space-y-4 mb-5">
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Coeficiente principal (a)</span>
+                  <span>${state.vickyA}</span>
+                </div>
+                <input id="slider-vicky-a" type="range" min="-2" max="2" step="0.5" value="${state.vickyA}" class="lab-slider" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Coeficiente lineal (b)</span>
+                  <span>${state.vickyB}</span>
+                </div>
+                <input id="slider-vicky-b" type="range" min="-3" max="3" step="1" value="${state.vickyB}" class="lab-slider" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Término independiente / corte en y (c)</span>
+                  <span>${state.vickyC}</span>
+                </div>
+                <input id="slider-vicky-c" type="range" min="-4" max="4" step="1" value="${state.vickyC}" class="lab-slider" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button
+                id="btn-check-vicky"
+                type="button"
+                class="px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer ${STATIONS[4].accentBtn}"
+              >
+                Comprobar reto
+              </button>
+              <button
+                id="btn-finish-tour"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer"
+              >
+                Ver cierre de muestra
+              </button>
+            </div>
+
+            ${renderFeedbackBox(state.vickyFeedback)}
+          </div>
+
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="canvas-container">
+              <canvas id="canvas-vicky"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCompletionScreen() {
+      const doneCount = state.completedStations.filter(Boolean).length;
+      return `
+        <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 text-center shadow-sm">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-pink-500 text-white text-2xl font-black flex items-center justify-center mx-auto mb-4">
+            ✓
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+            ¡Recorrido completado en el Laboratorio de Funciones!
+          </h2>
+          <p class="text-sm text-slate-600 mb-6">
+            Estaciones completadas: <strong>${doneCount} de 5</strong> • Puntaje acumulado: <strong>${state.score}</strong>
+          </p>
+
+          <div class="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              data-next-station="0"
+              class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer"
+            >
+              Volver a la Estación 1
+            </button>
+            <button
+              type="button"
+              id="btn-finish-reset"
+              class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm cursor-pointer"
+            >
+              Reiniciar para el próximo visitante
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function redrawActiveCanvas() {
+      if (state.showCompletionScreen) return;
+
+      if (state.currentStation === 1) {
+        const canvas = document.getElementById("canvas-jazminc");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const m = getCanvasMetrics(canvas);
+        drawCartesianBase(ctx, m, {
+          highlightQuadrants: true,
+          placedPoint: state.jazminCPlacedPoint
+        });
+      } else if (state.currentStation === 2) {
+        const canvas = document.getElementById("canvas-jazminv");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const m = getCanvasMetrics(canvas);
+        drawCartesianBase(ctx, m);
+        drawLineOnCanvas(ctx, m, (x) => state.jazminVM * x + state.jazminVB, "#7c3aed");
+      } else if (state.currentStation === 3) {
+        const canvas = document.getElementById("canvas-rebeca");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const m = getCanvasMetrics(canvas);
+        drawCartesianBase(ctx, m);
+        drawLineOnCanvas(ctx, m, (x) => state.rebecaM * x + state.rebecaB, "#0284c7");
+      } else if (state.currentStation === 4) {
+        const canvas = document.getElementById("canvas-vicky");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const m = getCanvasMetrics(canvas);
+        drawCartesianBase(ctx, m);
+        drawParabolaOnCanvas(ctx, m, state.vickyA, state.vickyB, state.vickyC);
+      }
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-station-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.showCompletionScreen = false;
+          state.currentStation = Number(btn.dataset.stationTab);
+          render();
+        });
+      });
+
+      document.querySelectorAll("[data-next-station]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.showCompletionScreen = false;
+          state.currentStation = Number(btn.dataset.nextStation);
+          render();
+        });
+      });
+
+      document.querySelectorAll("[data-luisana-sc]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.luisanaScenarioIdx = Number(btn.dataset.luisanaSc);
+          state.luisanaSelectedIndep = null;
+          state.luisanaSelectedDep = null;
+          state.luisanaUniqueAnswered = null;
+          state.luisanaFeedback = { type: "info", text: "Nuevo escenario seleccionado. Elegí x e y." };
+          render();
+        });
+      });
+
+      document.querySelectorAll("[data-indep]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.luisanaSelectedIndep = btn.dataset.indep;
+          render();
+        });
+      });
+
+      document.querySelectorAll("[data-dep]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.luisanaSelectedDep = btn.dataset.dep;
+          render();
+        });
+      });
+
+      document.querySelectorAll("[data-unique]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.luisanaUniqueAnswered = btn.dataset.unique === "yes";
+          render();
+        });
+      });
+
+      const btnCheckLuisana = document.getElementById("btn-check-luisana");
+      if (btnCheckLuisana) {
+        btnCheckLuisana.addEventListener("click", () => {
+          const sc = LUISANA_SCENARIOS[state.luisanaScenarioIdx];
+          if (
+            state.luisanaSelectedIndep === sc.independent &&
+            state.luisanaSelectedDep === sc.dependent &&
+            state.luisanaUniqueAnswered === true
+          ) {
+            markStationCompleted(0, 20);
+            state.luisanaFeedback = {
+              type: "success",
+              text: `¡Correcto! "${sc.independent}" es la variable independiente (x) y "${sc.dependent}" depende de ella (y), con un único valor por cada entrada.`
+            };
+          } else {
+            state.luisanaFeedback = {
+              type: "error",
+              text: "Revisá cuál cambia primero (independiente), cuál resulta de ello (dependiente) y recordá que en una función hay un único resultado posible para cada valor de x."
+            };
+          }
+          render();
+        });
+      }
+
+      const canvasJC = document.getElementById("canvas-jazminc");
+      if (canvasJC) {
+        canvasJC.addEventListener("pointerdown", (e) => {
+          state.jazminCPlacedPoint = canvasToMath(e.clientX, e.clientY, canvasJC);
+          redrawActiveCanvas();
+        });
+      }
+
+      const quadSelect = document.getElementById("jazminc-quad-select");
+      if (quadSelect) {
+        quadSelect.addEventListener("change", (e) => {
+          state.jazminCSelectedQuad = e.target.value;
+        });
+      }
+
+      const btnCheckJC = document.getElementById("btn-check-jazminc");
+      if (btnCheckJC) {
+        btnCheckJC.addEventListener("click", () => {
+          const ch = JAZMIN_C_CHALLENGES[state.jazminCChallengeIdx];
+          const ptOk = state.jazminCPlacedPoint && state.jazminCPlacedPoint.x === ch.x && state.jazminCPlacedPoint.y === ch.y;
+          const quadOk = state.jazminCSelectedQuad === ch.quadrant;
+          if (ptOk && quadOk) {
+            markStationCompleted(1, 20);
+            state.jazminCFeedback = {
+              type: "success",
+              text: `¡Excelente! Ubicaste (${ch.x}, ${ch.y}) en el ${ch.quadrant}.`
+            };
+          } else {
+            state.jazminCFeedback = {
+              type: "error",
+              text: "Aún no coincide del todo. Verificá el punto en la cuadrícula y seleccioná el cuadrante correcto."
+            };
+          }
+          render();
+        });
+      }
+
+      const btnNextJC = document.getElementById("btn-next-jazminc");
+      if (btnNextJC) {
+        btnNextJC.addEventListener("click", () => {
+          state.jazminCChallengeIdx = (state.jazminCChallengeIdx + 1) % JAZMIN_C_CHALLENGES.length;
+          state.jazminCPlacedPoint = null;
+          state.jazminCSelectedQuad = "";
+          state.jazminCFeedback = { type: "info", text: "Nuevo punto para ubicar en el plano." };
+          render();
+        });
+      }
+
+      const sVM = document.getElementById("slider-jazminv-m");
+      const sVB = document.getElementById("slider-jazminv-b");
+      if (sVM) {
+        sVM.addEventListener("input", (e) => {
+          state.jazminVM = Number(e.target.value);
+          render();
+        });
+      }
+      if (sVB) {
+        sVB.addEventListener("input", (e) => {
+          state.jazminVB = Number(e.target.value);
+          render();
+        });
+      }
+
+      const btnCheckJV = document.getElementById("btn-check-jazminv");
+      if (btnCheckJV) {
+        btnCheckJV.addEventListener("click", () => {
+          const ch = JAZMIN_V_CHALLENGES[state.jazminVChallengeIdx];
+          if (state.jazminVM === ch.m && state.jazminVB === ch.b) {
+            markStationCompleted(2, 20);
+            state.jazminVFeedback = {
+              type: "success",
+              text: `¡Muy bien! Armaste ${formatLinearEquation(ch.m, ch.b)} con pendiente m = ${ch.m} y ordenada b = ${ch.b}.`
+            };
+          } else {
+            state.jazminVFeedback = {
+              type: "error",
+              text: "Todavía no coincide con el objetivo. Revisá m (inclinación) y b (corte con el eje y)."
+            };
+          }
+          render();
+        });
+      }
+
+      const btnNextJV = document.getElementById("btn-next-jazminv");
+      if (btnNextJV) {
+        btnNextJV.addEventListener("click", () => {
+          state.jazminVChallengeIdx = (state.jazminVChallengeIdx + 1) % JAZMIN_V_CHALLENGES.length;
+          state.jazminVFeedback = { type: "info", text: "Probá armar esta nueva ecuación de la recta." };
+          render();
+        });
+      }
+
+      const sRM = document.getElementById("slider-rebeca-m");
+      const sRB = document.getElementById("slider-rebeca-b");
+      if (sRM) {
+        sRM.addEventListener("input", (e) => {
+          state.rebecaM = Number(e.target.value);
+          render();
+        });
+      }
+      if (sRB) {
+        sRB.addEventListener("input", (e) => {
+          state.rebecaB = Number(e.target.value);
+          render();
+        });
+      }
+
+      const btnCheckRebeca = document.getElementById("btn-check-rebeca");
+      if (btnCheckRebeca) {
+        btnCheckRebeca.addEventListener("click", () => {
+          const ch = REBECA_CHALLENGES[state.rebecaChallengeIdx];
+          if (ch.check(state.rebecaM, state.rebecaB)) {
+            markStationCompleted(3, 20);
+            state.rebecaFeedback = { type: "success", text: ch.successMsg };
+          } else {
+            state.rebecaFeedback = { type: "error", text: "Aún no cumple la consigna. Ajustá m o b y volvé a probar." };
+          }
+          render();
+        });
+      }
+
+      const btnNextRebeca = document.getElementById("btn-next-rebeca");
+      if (btnNextRebeca) {
+        btnNextRebeca.addEventListener("click", () => {
+          state.rebecaChallengeIdx = (state.rebecaChallengeIdx + 1) % REBECA_CHALLENGES.length;
+          state.rebecaFeedback = { type: "info", text: "Nuevo desafío de función lineal." };
+          render();
+        });
+      }
+
+      const sVA = document.getElementById("slider-vicky-a");
+      const sVickyB = document.getElementById("slider-vicky-b");
+      const sVC = document.getElementById("slider-vicky-c");
+      if (sVA) {
+        sVA.addEventListener("input", (e) => {
+          state.vickyA = Number(e.target.value);
+          render();
+        });
+      }
+      if (sVB) {
+        sVB.addEventListener("input", (e) => {
+          state.vickyB = Number(e.target.value);
+          render();
+        });
+      }
+      if (sVC) {
+        sVC.addEventListener("input", (e) => {
+          state.vickyC = Number(e.target.value);
+          render();
+        });
+      }
+
+      const btnCheckVicky = document.getElementById("btn-check-vicky");
+      if (btnCheckVicky) {
+        btnCheckVicky.addEventListener("click", () => {
+          const ch = VICKY_CHALLENGES[state.vickyChallengeIdx];
+          if (ch.check(state.vickyA, state.vickyB, state.vickyC)) {
+            markStationCompleted(4, 20);
+            state.vickyFeedback = { type: "success", text: ch.successMsg };
+          } else {
+            state.vickyFeedback = { type: "error", text: "Todavía no se cumple el reto. Revisá los valores de a, b y c." };
+          }
+          render();
+        });
+      }
+
+      const btnFinishTour = document.getElementById("btn-finish-tour");
+      if (btnFinishTour) {
+        btnFinishTour.addEventListener("click", () => {
+          state.showCompletionScreen = true;
+          render();
+        });
+      }
+
+      const btnFinishReset = document.getElementById("btn-finish-reset");
+      if (btnFinishReset) {
+        btnFinishReset.addEventListener("click", resetAllForShowcase);
+      }
+    }
+
+    function renderTabsAndHeader() {
+      const progressLabel = document.getElementById("progress-label");
+      const scoreBadge = document.getElementById("score-badge");
+      const tabsContainer = document.getElementById("station-tabs");
+
+      progressLabel.textContent = state.showCompletionScreen
+        ? "Recorrido finalizado"
+        : `Estación ${state.currentStation + 1} de 5 — ${STATIONS[state.currentStation].topic}`;
+
+      scoreBadge.textContent = `Puntos: ${state.score}`;
+
+      tabsContainer.innerHTML = STATIONS.map((st) => {
+        const active = !state.showCompletionScreen && state.currentStation === st.id;
+        const done = state.completedStations[st.id];
+        return `
+          <button
+            type="button"
+            data-station-tab="${st.id}"
+            class="px-2 py-2 rounded-xl text-xs font-bold border transition cursor-pointer truncate ${
+              active
+                ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                : done
+                ? "bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }"
+          >
+            ${done ? "✓ " : ""}${st.shortLabel}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function render() {
+      renderTabsAndHeader();
+      const content = document.getElementById("app-content");
+
+      if (state.showCompletionScreen) {
+        content.innerHTML = renderCompletionScreen();
+      } else {
+        switch (state.currentStation) {
+          case 0:
+            content.innerHTML = renderLuisana();
+            break;
+          case 1:
+            content.innerHTML = renderJazminC();
+            break;
+          case 2:
+            content.innerHTML = renderJazminV();
+            break;
+          case 3:
+            content.innerHTML = renderRebeca();
+            break;
+          case 4:
+            content.innerHTML = renderVicky();
+            break;
+        }
+      }
+
+      bindEvents();
+      redrawActiveCanvas();
+    }
+
+    document.getElementById("btn-reset-showcase").addEventListener("click", resetAllForShowcase);
+    window.addEventListener("resize", redrawActiveCanvas);
+
+    resetAllForShowcase();
+  </script>
+</body>
+</html>
